@@ -1,0 +1,26 @@
+# Secrets - never commit these
+.env
+client_secret.json
+client_secret*.json
+token.json
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated post files (keep the folder itself)
+output/*.html
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
