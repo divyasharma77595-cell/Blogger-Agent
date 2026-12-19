@@ -134,13 +134,25 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     used_topics = load_used_topics()
+    post_number = len(used_topics) + 1
+    include_portfolio = post_number % 2 == 1
+
+    logger.info("Preparing blog post #%d.", post_number)
+    logger.info(
+        "Portfolio link will be %s.",
+        "included" if include_portfolio else "left out",
+    )
 
     try:
         topic_info = find_topic(used_topics)
         logger.info("Today's topic: %s", topic_info["topic"])
         logger.info("Topic source: %s", topic_info["source"])
 
-        post = write_blog_post(topic_info["topic"], topic_info["source"])
+        post = write_blog_post(
+            topic_info["topic"],
+            topic_info["source"],
+            include_portfolio=include_portfolio,
+        )
     except (TopicFinderError, BlogWriterError) as exc:
         logger.error("Could not create the blog post: %s", exc)
         return 1

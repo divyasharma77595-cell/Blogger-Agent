@@ -22,7 +22,10 @@ logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
 MIN_WORDS = 700
 MAX_WORDS = 1000
-ALLOWED_TAGS = {"p", "h2", "ul", "li"}
+BASE_ALLOWED_TAGS = {"p", "h2", "ul", "li"}
+PORTFOLIO_ANCHOR_ATTR_RE = re.compile(
+    rf"""href\s*=\s*(?:"{re.escape(config.PORTFOLIO_URL)}"|'{re.escape(config.PORTFOLIO_URL)}')"""
+)
 
 
 class BlogWriterError(Exception):
@@ -65,7 +68,10 @@ def _extract_json(raw_text: str) -> dict[str, Any]:
     return data
 
 
-def _validate_html(html_body: str) -> list[str]:
+def _validate_html(
+    html_body: str,
+    include_portfolio: bool = False,
+) -> list[str]:
     """Return a list of problems with the generated HTML body."""
 
     errors: list[str] = []
@@ -78,17 +84,52 @@ def _validate_html(html_body: str) -> list[str]:
     ):
         errors.append("html_body contains markdown instead of clean HTML.")
 
-    for match in re.finditer(r"<\s*/?\s*([a-zA-Z0-9]+)([^>]*)>", html_body):
-        tag = match.group(1).lower()
-        attributes = match.group(2).strip()
-        if tag not in ALLOWED_TAGS:
-            errors.append(f"Unsupported HTML tag: <{tag}>.")
-        if attributes:
+    allowed_tags = set(BASE_ALLOWED_TAGS)
+    if include_portfolio:
+        allowed_tags.add("a")
+
+    for match in re.finditer(r"<\s*(/?)\s*([a-zA-Z0-9]+)([^>]*)>", html_body):
+        is_closing = bool(match.group(1))
+        tag = match.group(2).lower()
+        attributes = match.group(3).strip()
+
+        if tag not in allowed_tags:
+            if tag == "a" and not include_portfolio:
+                errors.append("This post must not include any <a> links.")
+            else:
+                errors.append(f"Unsupported HTML tag: <{tag}>.")
+            continue
+
+        if tag == "a":
+            if is_closing:
+                if attributes:
+                    errors.append("Closing </a> must not have attributes.")
+            elif not PORTFOLIO_ANCHOR_ATTR_RE.fullmatch(attributes):
+                errors.append(
+                    "The only allowed link is "
+                    f'<a href="{config.PORTFOLIO_URL}">...</a>.'
+                )
+        elif attributes:
             errors.append(f"HTML attributes are not allowed on <{tag}>.")
 
     h2_count = len(re.findall(r"<h2\b", html_body, flags=re.IGNORECASE))
     if h2_count < 4:
         errors.append("Use at least 4 H2 sections, including FAQ and conclusion.")
+
+    if include_portfolio:
+        open_links = len(re.findall(r"<a\b", html_body, flags=re.IGNORECASE))
+        close_links = len(re.findall(r"</a\s*>", html_body, flags=re.IGNORECASE))
+        if open_links != 1 or close_links != 1:
+            errors.append(
+                "Include exactly one clickable portfolio link using "
+                f'<a href="{config.PORTFOLIO_URL}">...</a>.'
+            )
+        if re.search(r"<a\b[^>]*>\s*</a\s*>", html_body, flags=re.IGNORECASE):
+            errors.append("The portfolio link must have visible anchor text.")
+    elif config.PORTFOLIO_URL in html_body or re.search(
+        r"<a\b|</a\s*>", html_body, flags=re.IGNORECASE
+    ):
+        errors.append("Do not include the portfolio link or any <a> tag in this post.")
 
     word_count = _count_words(html_body)
     if word_count < MIN_WORDS or word_count > MAX_WORDS:
@@ -120,7 +161,10 @@ def _normalise_labels(raw_labels: Any) -> list[str]:
     return labels[:5]
 
 
-def _validate_post(data: dict[str, Any]) -> dict[str, Any]:
+def _validate_post(
+    data: dict[str, Any],
+    include_portfolio: bool = False,
+) -> dict[str, Any]:
     """Validate the model's JSON and return a clean post dictionary."""
 
     errors: list[str] = []
@@ -159,7 +203,7 @@ def _validate_post(data: dict[str, Any]) -> dict[str, Any]:
     elif not re.fullmatch(r"[A-Za-z0-9 &'\-]{3,60}", image_keyword):
         errors.append("image_keyword must be a short English phrase.")
 
-    errors.extend(_validate_html(html_body))
+    errors.extend(_validate_html(html_body, include_portfolio=include_portfolio))
 
     if errors:
         raise ValueError(" ".join(errors))
@@ -174,11 +218,31 @@ def _validate_post(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _build_prompt(topic: str, source: str, correction: str | None = None) -> str:
+def _build_prompt(
+    topic: str,
+    source: str,
+    include_portfolio: bool,
+    correction: str | None = None,
+) -> str:
     # Keep untrusted RSS headline text on one line and mark it as data so it
     # cannot act like an instruction to the model.
     topic_text = re.sub(r"\s+", " ", topic).strip()[:300]
     source_text = re.sub(r"\s+", " ", source).strip()[:100]
+
+    if include_portfolio:
+        allowed_tags_text = (
+            "p, h2, ul, li, and exactly one a tag for the portfolio link"
+        )
+        portfolio_rules = f"""- Portfolio link: INCLUDE exactly one clickable link to the
+  author's portfolio in the conclusion or final CTA. Use this exact HTML inside
+  a natural Hinglish sentence:
+  <a href="{config.PORTFOLIO_URL}">mere portfolio</a>
+  Do not use target, rel or any other attributes. Do not show the URL as plain
+  text and do not repeat it anywhere else."""
+    else:
+        allowed_tags_text = "p, h2, ul, li"
+        portfolio_rules = """- Portfolio link: DO NOT include the portfolio link, its URL, or any
+  <a> tag in this post."""
 
     correction_text = ""
     if correction:
@@ -213,8 +277,9 @@ Requirements:
 - Include 4 to 6 main H2 sections with practical tips or examples.
 - Include an H2 "FAQ" section with 2-3 simple questions and answers.
 - Include an H2 conclusion with a friendly call to action.
-- Use only these HTML tags: p, h2, ul, li. No h1, h3, div, img, a, br,
+- Use only these HTML tags: {allowed_tags_text}. No h1, h3, div, img, br,
   strong, em, inline styles, classes or markdown.
+{portfolio_rules}
 - The body must be 700-1000 words.
 - Labels: 3-5 short labels.
 - image_keyword: one short English phrase (2-5 words) for a Pixabay photo.
@@ -234,7 +299,11 @@ Return ONLY one valid JSON object with exactly these keys:
 }}{correction_text}"""
 
 
-def write_blog_post(topic: str, source: str = "Google Trends") -> dict[str, Any]:
+def write_blog_post(
+    topic: str,
+    source: str = "Google Trends",
+    include_portfolio: bool = False,
+) -> dict[str, Any]:
     """Ask Groq for a validated Hinglish post and retry invalid responses."""
 
     if not config.GROQ_API_KEY:
@@ -256,7 +325,12 @@ def write_blog_post(topic: str, source: str = "Google Trends") -> dict[str, Any]
                         "Return only valid JSON, never markdown."
                     ),
                 },
-                {"role": "user", "content": _build_prompt(topic, source, correction)},
+                {
+                    "role": "user",
+                    "content": _build_prompt(
+                        topic, source, include_portfolio, correction
+                    ),
+                },
             ],
             "temperature": 0.75,
             "max_tokens": 4096,
@@ -280,7 +354,7 @@ def write_blog_post(topic: str, source: str = "Google Trends") -> dict[str, Any]
 
         try:
             data = _extract_json(raw_text)
-            post = _validate_post(data)
+            post = _validate_post(data, include_portfolio=include_portfolio)
         except ValueError as exc:
             correction = str(exc)
             logger.warning("AI response was rejected: %s", correction)

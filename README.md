@@ -19,6 +19,8 @@ post with Groq, adds a Pixabay image, and publishes through the Blogger API v3.
 7. Adds a landscape Pixabay image and the credit `Image from Pixabay`.
 8. Saves a standalone HTML preview in `output/`.
 9. Publishes publicly, or as a draft with `--draft`.
+10. Adds the portfolio link to odd-numbered posts (1st, 3rd, ...) and keeps it
+    out of even-numbered posts (2nd, 4th, ...).
 
 ## Project files
 
@@ -32,7 +34,7 @@ post with Groq, adds a Pixabay image, and publishes through the Blogger API v3.
 | `blogger_publisher.py` | Blogger OAuth login, token refresh, publishing |
 | `used_topics.json` | Topic history (auto-created if missing) |
 | `output/` | Saved HTML previews of generated posts |
-| `.github/workflows/daily.yml` | Optional daily GitHub Actions schedule |
+| `.github/workflows/daily.yml` | Scheduled GitHub Actions publishing |
 
 ## 1. Install
 
@@ -134,10 +136,15 @@ only if you want to allow old topics again.
 The GitHub Actions workflow commits `used_topics.json` back to the repository after
 a successful run, so the next daily run remembers which topics were used.
 
-## 6. GitHub Actions later
+## 6. GitHub Actions schedule
 
-The workflow file is already at `.github/workflows/daily.yml`. It runs daily at
-**08:00 AM India time** and can also be started manually from the Actions tab.
+The workflow file is at `.github/workflows/daily.yml`. It is currently set for
+**19 Dec 2026 only** at **1:00 PM and 7:00 PM IST** (07:30 and 13:30 UTC). After
+these two posts, update the cron for Monday when you are ready to schedule the
+remaining posts.
+
+The portfolio link alternates using `used_topics.json`: the 1st and 3rd
+published posts include it, and the 2nd and 4th do not.
 
 1. Push this project to GitHub.
 2. Run `python main.py --draft` or `python main.py` once locally so `token.json`
@@ -148,7 +155,7 @@ The workflow file is already at `.github/workflows/daily.yml`. It runs daily at
    | Secret | Required | Value |
    | --- | --- | --- |
    | `GROQ_API_KEY` | Yes | Your Groq API key |
-   | `GROQ_MODEL` | No | Model name (defaults if empty) |
+   | `GROQ_MODEL` | No | Model name (defaults to `qwen/qwen3.8-27b`) |
    | `PIXABAY_API_KEY` | No | Pixabay key (post continues without image if empty) |
    | `BLOG_ID` | Yes | Your Blogger blog ID |
    | `NICHE` | No | Your niche description (defaults if empty) |
@@ -158,7 +165,8 @@ The workflow file is already at `.github/workflows/daily.yml`. It runs daily at
 
 4. Copy the complete contents of `token.json` into the `BLOGGER_TOKEN_JSON` secret.
    It is multi-line JSON, so paste the whole file, not just the refresh token.
-5. Enable Actions and run the workflow once with **Run workflow** to test it.
+5. The manual **Run workflow** button publishes immediately unless you enable
+   the `dry_run` option, so use dry run to test without posting.
 
 The workflow has `contents: write` permission so it can commit the updated
 `used_topics.json`. It also uploads generated HTML as a workflow artifact.
