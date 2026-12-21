@@ -20,8 +20,8 @@ import config
 logger = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 3
-MIN_WORDS = 700
-MAX_WORDS = 1000
+MIN_WORDS = 600
+MAX_WORDS = 1300
 BASE_ALLOWED_TAGS = {"p", "h2", "ul", "li"}
 PORTFOLIO_ANCHOR_ATTR_RE = re.compile(
     rf"""href\s*=\s*(?:"{re.escape(config.PORTFOLIO_URL)}"|'{re.escape(config.PORTFOLIO_URL)}')"""
@@ -280,7 +280,7 @@ Requirements:
 - Use only these HTML tags: {allowed_tags_text}. No h1, h3, div, img, br,
   strong, em, inline styles, classes or markdown.
 {portfolio_rules}
-- The body must be 700-1000 words.
+- The body must be 600-1300 words.
 - Labels: 3-5 short labels.
 - image_keyword: one short English phrase (2-5 words) for a Pixabay photo.
 - meta_description: 80-180 characters, SEO-friendly.

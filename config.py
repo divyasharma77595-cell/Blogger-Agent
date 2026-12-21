@@ -33,12 +33,7 @@ PORTFOLIO_URL = "https://divya-sharma-portfolio-nine.vercel.app"
 # Required settings
 # ---------------------------------------------------------------------------
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
-DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b"
-RETIRED_GROQ_MODELS = {
-    "llama-3.3-70b-versatile": DEFAULT_GROQ_MODEL,
-}
-GROQ_MODEL = os.getenv("GROQ_MODEL", "").strip() or DEFAULT_GROQ_MODEL
-GROQ_MODEL = RETIRED_GROQ_MODELS.get(GROQ_MODEL, GROQ_MODEL)
+GROQ_MODEL = os.getenv("GROQ_MODEL", "").strip()
 PIXABAY_API_KEY = os.getenv("PIXABAY_API_KEY", "").strip()
 BLOG_ID = os.getenv("BLOG_ID", "").strip()
 
