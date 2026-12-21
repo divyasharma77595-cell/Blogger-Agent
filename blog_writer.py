@@ -20,7 +20,7 @@ import config
 logger = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 3
-MIN_WORDS = 600
+MIN_WORDS = 500
 MAX_WORDS = 1300
 BASE_ALLOWED_TAGS = {"p", "h2", "ul", "li"}
 PORTFOLIO_ANCHOR_ATTR_RE = re.compile(
@@ -280,7 +280,7 @@ Requirements:
 - Use only these HTML tags: {allowed_tags_text}. No h1, h3, div, img, br,
   strong, em, inline styles, classes or markdown.
 {portfolio_rules}
-- The body must be 600-1300 words.
+- The body must be 700-900 words.
 - Labels: 3-5 short labels.
 - image_keyword: one short English phrase (2-5 words) for a Pixabay photo.
 - meta_description: 80-180 characters, SEO-friendly.
@@ -333,7 +333,7 @@ def write_blog_post(
                 },
             ],
             "temperature": 0.75,
-            "max_tokens": 4096,
+            "max_tokens": 8192,
         }
         if use_json_mode:
             request_args["response_format"] = {"type": "json_object"}

@@ -155,7 +155,7 @@ published posts include it, and the 2nd and 4th do not.
    | Secret | Required | Value |
    | --- | --- | --- |
    | `GROQ_API_KEY` | Yes | Your Groq API key |
-   | `GROQ_MODEL` | Yes | Model name (set in `.env`; defaults to `llama-3.3-70b-versatile` if missing) |
+   | `GROQ_MODEL` | No | Model name (`GROQ_MODEL` env; defaults to `openai/gpt-oss-20b`) |
    | `PIXABAY_API_KEY` | No | Pixabay key (post continues without image if empty) |
    | `BLOG_ID` | Yes | Your Blogger blog ID |
    | `NICHE` | No | Your niche description (defaults if empty) |

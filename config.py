@@ -33,7 +33,7 @@ PORTFOLIO_URL = "https://divya-sharma-portfolio-nine.vercel.app"
 # Required settings
 # ---------------------------------------------------------------------------
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
-GROQ_MODEL = os.getenv("GROQ_MODEL", "").strip()
+GROQ_MODEL = os.getenv("GROQ_MODEL", "").strip() or "openai/gpt-oss-20b"
 PIXABAY_API_KEY = os.getenv("PIXABAY_API_KEY", "").strip()
 BLOG_ID = os.getenv("BLOG_ID", "").strip()
 
