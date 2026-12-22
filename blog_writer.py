@@ -284,9 +284,9 @@ Requirements:
 - Labels: 3-5 short labels.
 - image_keyword: one short English phrase (2-5 words) for a Pixabay photo.
 - meta_description: 80-180 characters, SEO-friendly.
-- Use Hinglish for the title, body and labels. The image keyword must be English.
+- Use English for the title, body and labels. The image keyword must be English.
 - Write all FAQ questions and answers as p tags. For example:
-  <h2>FAQ</h2><p>Sawal: AI tools free hain?</p><p>Jawab: Kuch tools free
+  <h2>FAQ</h2><p>Question: Are AI tools free?</p><p>Answer: Some AI tools have free plans, but check limits.</p>
   plan dete hain, lekin limits check karna zaroori hai.</p>
 
 Return ONLY one valid JSON object with exactly these keys:
@@ -321,7 +321,7 @@ def write_blog_post(
                 {
                     "role": "system",
                     "content": (
-                        "You are a careful Hinglish blog writer. "
+                        "You are a careful English blog writer. "
                         "Return only valid JSON, never markdown."
                     ),
                 },
